@@ -136,6 +136,10 @@ async function play(args = {}) {
   try { await ask('play', args); } catch (error) { status = 'off'; drawPlay(); throw error; }
 }
 $('#play').onclick = () => tried(play());
+$('#rustmode').onclick = () => tried((async () => {
+  await save({rust: !state.settings.rust});
+  toast(status !== 'off' ? 'That counts from the next start.' : state.settings.rust ? 'Rust mode is on.' : 'Rust mode is off.');
+})());
 $('#who').onclick = () => tried(signIn());
 $('#stop').onclick = () => {
   const button = $('#stop');
@@ -251,10 +255,12 @@ function drawSpeed() {
     input.oninput = () => out.textContent = text(+input.value);
     input.onchange = () => tried(save({[id]: +input.value}));
   }
+  $('#rustmode').setAttribute('aria-pressed', now.rust);
+  document.body.classList.toggle('rusty', now.rust);
   $('#powerrow').hidden = $('#moderow').hidden = state.windows;
   $('#version').textContent = `You have version ${state.version}.`;
   $('#ramtext').textContent = `Your PC has ${(state.ram / 1024).toFixed(1)} GB in total. More than the game needs makes it slower, not faster.`;
-  for (const id of ['power', 'gamemode', 'save_memory', 'updates']) {
+  for (const id of ['power', 'gamemode', 'save_memory', 'updates', 'rust']) {
     const box = $('#' + id);
     box.checked = now[id] && state[id] !== false; box.disabled = state[id] === false;
     box.onchange = () => tried(save({[id]: box.checked}));

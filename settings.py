@@ -13,7 +13,7 @@ def most_memory():
     return max(2048, min(8192, total_memory() * 55 // 100 // 256 * 256))
 
 
-DEFAULTS = {'memory': max(2048, min(4096, round(total_memory() / 3 / 256) * 256)), 'preset': 'max', 'distance': 12, 'power': True, 'gamemode': True, 'save_memory': True, 'updates': True, 'accent': '#4c6fff'}
+DEFAULTS = {'memory': max(2048, min(4096, round(total_memory() / 3 / 256) * 256)), 'preset': 'max', 'distance': 12, 'power': True, 'gamemode': True, 'save_memory': True, 'updates': True, 'rust': False, 'accent': '#4c6fff'}
 # What each preset sets in Minecraft's options.txt. "keep" changes nothing.
 FAST = {'enableVsync': 'false', 'maxFps': '260', 'renderClouds': '"false"', 'cutoutLeaves': 'false', 'improvedTransparency': 'false',
         'biomeBlendRadius': '0', 'entityShadows': 'false', 'entityDistanceScaling': '0.75', 'particles': '1',
@@ -76,7 +76,7 @@ def apply_options(now):
 
 def apply_instance(now):
     # Smaller objects need Java 25; an older one would not start with that flag.
-    flags = ' '.join(['-XX:+UseG1GC'] + ['-XX:+UseCompactObjectHeaders'] * bool(java()) + FLAGS)
+    flags = ' '.join(['-XX:+UseG1GC'] + ['-XX:+UseCompactObjectHeaders'] * bool(java()) + FLAGS + ['-Dvelkryn.rust=true'] * now['rust'])
     old = (INSTANCE / 'instance.cfg').read_text() if (INSTANCE / 'instance.cfg').exists() else ''
     values = dict(line.split('=', 1) for line in old.splitlines() if '=' in line)
     values.update({'ConfigVersion': '1.3', 'InstanceType': 'OneSix', 'name': 'Velkryn', 'iconKey': 'velkryn',

@@ -24,6 +24,7 @@
       <div class="playline">
         <button id="play" class="play"><span></span></button>
         <button id="tune" class="win" aria-label="Speed settings"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg></button>
+        <button id="rustmode" class="plain rust" aria-pressed="false">Rust mode</button>
         <button id="stop" class="plain" hidden>Force close</button>
       </div>
       <p id="note" class="note"></p>
@@ -49,6 +50,7 @@
       <div id="presets" class="presets"></div>
       <div class="row" id="distancerow"><div><b>View distance</b><p>The setting that costs the most FPS. 8 to 12 is good for built-in graphics.</p></div><input type="range" id="distance" min="2" max="32"><output for="distance"></output></div>
       <h3>Your PC</h3>
+      <label class="row"><div><b>Rust mode</b><p>Finds biomes with Rust instead of Java, a bit less work for your PC when you explore new land in your own worlds. No extra FPS on servers. All mods keep working.</p></div><input type="checkbox" id="rust"></label>
       <div class="row"><div><b>Memory for the game</b><p id="ramtext"></p></div><input type="range" id="memory" min="1536" step="256"><output for="memory"></output></div>
       <label class="row" id="powerrow"><div><b>Full power while playing</b><p>Your PC goes back to its normal power mode when the game closes. Uses more battery.</p></div><input type="checkbox" id="power"></label>
       <label class="row" id="moderow"><div><b>GameMode</b><p>Lets the game go before other programs.</p></div><input type="checkbox" id="gamemode"></label>

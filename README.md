@@ -25,6 +25,7 @@ Then open Velkryn Launcher, press Install, sign in, and press Launch. The first 
 - Switches mods on and off, and adds your own
 - Jumps straight into a world or server
 - Speed page: video presets, view distance and memory. On Linux also full power and GameMode while you play
+- Rust mode: a button next to Launch that makes the game find biomes with Rust instead of Java. Same worlds, about 3% less processor work while new land is made, no difference on servers
 - Brings over your OneClient settings and worlds (Linux)
 - Updates itself from the releases here, checked against GitHub's hash. Can be switched off on the Speed page
 

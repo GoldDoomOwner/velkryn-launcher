@@ -41,6 +41,8 @@ section { position: absolute; inset: 0; display: flex; flex-direction: column; a
 .play { position: relative; overflow: hidden; min-width: 116px; padding: 10px 27px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 16px; transition: filter .15s, transform .1s; }
 .play:hover { filter: brightness(1.12); } .play:active { transform: scale(.98); }
 .play:disabled { cursor: default; filter: saturate(.6) brightness(.85); }
+.rust { border: 1px solid #ffffff40; transition: background .15s; } .plain.rust[aria-pressed=true] { background: #c2410c; border-color: #f97316; color: #fff; }
+.rusty #play { background: #ea580c; }
 .play.busy::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 35%; background: #fff; animation: slide 1.3s ease-in-out infinite; }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 .note { min-height: 21px; margin-top: 10px; color: #c3cadb; }
