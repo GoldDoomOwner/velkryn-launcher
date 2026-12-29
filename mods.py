@@ -1,0 +1,61 @@
+"""Reads the mods folder. A mod is switched off by adding .disabled to its name, as Prism does."""
+import base64, json, re, zipfile
+from paths import MODS
+
+OFF = '.disabled'
+LIBRARIES = {'fabric-api', 'fabric-language-kotlin', 'architectury', 'cloth-config', 'yet_another_config_lib_v3',
+             'midnightlib', 'collective', 'walksylib', 'ukulib', 'tcdcommons', 'libjf', 'fzzy_config', 'searchables',
+             'resourcefulconfig', 'forgeconfigapiport', 'zconfig', 'unilib', 'creativecore'}
+SPEED = {'sodium', 'lithium', 'c2me', 'immediatelyfast', 'ferritecore', 'modernfix', 'entityculling', 'scalablelux',
+         'vmp', 'gnetum', 'ixeris', 'zfastnoise', 'particle_core', 'cull-fewer-leaves', 'fastershadowmapper',
+         'asynclogger', 'structure_layout_optimizer', 'servercore', 'quick-pack', 'slipstream', 'sspb', 'sodium-extra',
+         'obe', 'fastquit', 'fastserverpings'}
+_cache = {}
+
+
+def _read(path):
+    key = (path.name.removesuffix(OFF), path.stat().st_mtime_ns)
+    if key in _cache:
+        return _cache[key]
+    info = {'id': path.stem, 'name': path.name.removesuffix(OFF).removesuffix('.jar'), 'text': '', 'version': '', 'icon': '', 'needs': []}
+    try:
+        with zipfile.ZipFile(path) as jar:
+            meta = json.loads(jar.read('fabric.mod.json').decode('utf-8-sig', 'replace'), strict=False)
+            info.update(id=meta['id'], name=str(meta.get('name') or meta['id']), version=str(meta.get('version', '')),
+                        text=re.sub(r'§.', '', str(meta.get('description') or '')).strip().split('\n')[0],
+                        needs=list(meta.get('depends') or {}))
+            icon = meta.get('icon')
+            if isinstance(icon, dict):
+                icon = icon[min(icon, key=lambda size: abs(int(size) - 64) if size.isdigit() else 999)]
+            if icon and icon.lower().endswith('.png') and jar.getinfo(icon).file_size < 200_000:
+                info['icon'] = 'data:image/png;base64,' + base64.b64encode(jar.read(icon)).decode()
+    except (OSError, KeyError, ValueError, TypeError, AttributeError, zipfile.BadZipFile):
+        pass
+    info['kind'] = 'library' if info['id'] in LIBRARIES else 'speed' if info['id'] in SPEED else 'feature'
+    _cache[key] = info
+    return info
+
+
+def files():
+    return [f for f in MODS.glob('*') if f.name.endswith(('.jar', '.jar' + OFF))] if MODS.is_dir() else []
+
+
+def all_mods():
+    found = [dict(_read(f), file=f.name.removesuffix(OFF), on=not f.name.endswith(OFF)) for f in files()]
+    return sorted(found, key=lambda mod: (mod['id'] != 'second-client', mod['name'].lower()))
+
+
+def switch(file, on):
+    """Returns the names of switched on mods that would miss this one; then nothing is changed."""
+    if '/' in file or not file.endswith('.jar'):
+        raise ValueError('not a mod file')
+    here, there = MODS / (file + (OFF if on else '')), MODS / (file + ('' if on else OFF))
+    if not here.exists():
+        return []
+    if not on:
+        mine = _read(here)['id']
+        users = [mod['name'] for mod in all_mods() if mod['on'] and mine in mod['needs']]
+        if users:
+            return users
+    here.rename(there)
+    return []

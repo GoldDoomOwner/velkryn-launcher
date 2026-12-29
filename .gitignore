@@ -1,0 +1,7 @@
+__pycache__/
+build/
+dist/
+*.spec
+# Mojang's artwork: fine on your own PC, not ours to hand out.
+ui/back.webp
+ui/card*.webp
