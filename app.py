@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """The Velkryn launcher window. The pages are in ui/; this answers what they ask for."""
-import json, sys, threading
+import json, os, sys, threading
 import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
@@ -12,6 +12,7 @@ from paths import *
 
 CSS = b'''
 window { background: #0b0e15; }
+decoration, decoration:backdrop { margin: 0; border: none; border-radius: 0; box-shadow: none; }
 '''
 
 
@@ -34,7 +35,10 @@ class Launcher(Asks, Gtk.Application):
         self.window = Gtk.ApplicationWindow(application=self, title='Velkryn Launcher', default_width=1080, default_height=700)
         self.window.set_size_request(860, 560)
         self.window.set_icon_from_file(str(UI / 'icon.png'))
-        self.window.set_decorated(False)
+        # KDE puts its own title bar on a window that only says it has none. An empty one of ours keeps that away.
+        none = Gtk.Box()
+        none.set_no_show_all(True)
+        self.window.set_titlebar(none)
         self.window.connect('delete-event', self.closing)
         self.wake()
         self.window.show_all()

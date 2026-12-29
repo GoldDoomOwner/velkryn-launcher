@@ -91,4 +91,4 @@ output { width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
 .log .warn { color: #e3b341; } .log .bad { color: #ff7b72; }
 #toast { position: fixed; bottom: 22px; left: 50%; max-width: 60ch; padding: 11px 17px; border-radius: 10px; background: #232b3d; transform: translate(-50%, 80px); opacity: 0; transition: .2s; pointer-events: none; }
 #toast.on { transform: translate(-50%, 0); opacity: 1; }
-body.windows [data-window] { display: none; }
+.fresh { position: fixed; z-index: 3; right: 42px; top: 84px; }

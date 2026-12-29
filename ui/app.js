@@ -51,6 +51,23 @@ $$('nav [data-page]').forEach(b => b.onclick = () => show(b.dataset.page));
 $('#tune').onclick = () => show('speed');
 $$('[data-window]').forEach(b => b.onclick = () => ask('window', {how: b.dataset.window}));
 // The window has no border of its own: the empty part of the top bar moves it.
+// Windows: the page says which part of the window was pressed. Linux finds that out by itself.
+const edgeAt = e => (e.clientY < 6 ? 'top' : e.clientY > innerHeight - 6 ? 'bottom' : '') + (e.clientX < 6 ? 'left' : e.clientX > innerWidth - 6 ? 'right' : '');
+const onBar = e => e.target.closest('nav') && !e.target.closest('button');
+addEventListener('mousemove', e => {
+  if (!state?.windows) return;
+  const edge = edgeAt(e);
+  document.documentElement.style.cursor = {top: 'ns-resize', bottom: 'ns-resize', left: 'ew-resize', right: 'ew-resize',
+    topleft: 'nwse-resize', bottomright: 'nwse-resize', topright: 'nesw-resize', bottomleft: 'nesw-resize'}[edge] || '';
+});
+addEventListener('mousedown', e => {
+  if (!state?.windows || e.button) return;
+  const edge = edgeAt(e);
+  if (!edge && !onBar(e)) return;
+  e.preventDefault();
+  if (!edge && e.detail === 2) ask('window', {how: 'big'});
+  else ask('drag', {edge: edge || 'move'});
+}, true);
 let grip = false;
 addEventListener('mousemove', event => {
   const now = event.clientY < 76 && !event.target.closest('button');
@@ -235,8 +252,9 @@ function drawSpeed() {
     input.onchange = () => tried(save({[id]: +input.value}));
   }
   $('#powerrow').hidden = $('#moderow').hidden = state.windows;
+  $('#version').textContent = `You have version ${state.version}.`;
   $('#ramtext').textContent = `Your PC has ${(state.ram / 1024).toFixed(1)} GB in total. More than the game needs makes it slower, not faster.`;
-  for (const id of ['power', 'gamemode', 'save_memory']) {
+  for (const id of ['power', 'gamemode', 'save_memory', 'updates']) {
     const box = $('#' + id);
     box.checked = now[id] && state[id] !== false; box.disabled = state[id] === false;
     box.onchange = () => tried(save({[id]: box.checked}));
@@ -269,4 +287,11 @@ const drawIntro = () => $('#what').textContent = 'Velkryn Client' + (state.ready
   document.body.classList.toggle('windows', state.windows);
   drawIntro();
   drawSpeed(); drawWho(); drawPlay(); show('home'); drawLand();
+  // No internet or nothing new: it just tries again at the next start.
+  const fresh = await ask('update').catch(() => null);
+  if (fresh) {
+    $('#fresh').textContent = `Update ${fresh} is ready. Restart`;
+    $('#fresh').hidden = false;
+    $('#fresh').onclick = () => tried(ask('restart'));
+  }
 })();

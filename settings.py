@@ -13,11 +13,11 @@ def most_memory():
     return max(2048, min(8192, total_memory() * 55 // 100 // 256 * 256))
 
 
-DEFAULTS = {'memory': max(2048, min(4096, round(total_memory() / 3 / 256) * 256)), 'preset': 'max', 'distance': 12, 'power': True, 'gamemode': True, 'save_memory': True, 'accent': '#4c6fff'}
+DEFAULTS = {'memory': max(2048, min(4096, round(total_memory() / 3 / 256) * 256)), 'preset': 'max', 'distance': 12, 'power': True, 'gamemode': True, 'save_memory': True, 'updates': True, 'accent': '#4c6fff'}
 # What each preset sets in Minecraft's options.txt. "keep" changes nothing.
 FAST = {'enableVsync': 'false', 'maxFps': '260', 'renderClouds': '"false"', 'cutoutLeaves': 'false', 'improvedTransparency': 'false',
         'biomeBlendRadius': '0', 'entityShadows': 'false', 'entityDistanceScaling': '0.75', 'particles': '1',
-        'weatherRadius': '3', 'chunkSectionFadeInTime': '0.0', 'menuBackgroundBlurriness': '0', 'graphicsPreset': '"custom"'}
+        'weatherRadius': '3', 'chunkSectionFadeInTime': '0.0', 'menuBackgroundBlurriness': '5', 'graphicsPreset': '"custom"'}
 PRESETS = {
     'max': dict(FAST, mipmapLevels='2', particles='2', entityDistanceScaling='0.5'),
     'balanced': dict(FAST, mipmapLevels='4', biomeBlendRadius='1', renderClouds='"fast"', entityDistanceScaling='1.0'),

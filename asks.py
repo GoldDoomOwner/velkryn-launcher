@@ -1,6 +1,6 @@
 """What the pages can ask for. The windows for Linux and Windows both build on this."""
 import os, shutil, subprocess
-import game, mods, settings, setup
+import game, mods, settings, setup, update
 from paths import *
 
 FOLDERS = {'game': GAME, 'mods': MODS, 'shots': GAME / 'screenshots', 'packs': GAME / 'resourcepacks', 'shaders': GAME / 'shaderpacks', 'saves': GAME / 'saves'}
@@ -23,7 +23,15 @@ class Asks:
     def on_state(self):
         return {'settings': settings.load(), 'account': game.account(), 'status': game.status(), 'prism': bool(game.prism_program()), 'windows': WINDOWS,
                 'ready': setup.ready(), 'gamemode': bool(shutil.which('gamemoded')), 'power': bool(shutil.which('powerprofilesctl')), 'ram': settings.total_memory(),
-                'most': settings.most_memory(), 'mods': sum(not f.name.endswith(mods.OFF) for f in mods.files()), 'mc': MC, 'fabric': FABRIC}
+                'most': settings.most_memory(), 'mods': sum(not f.name.endswith(mods.OFF) for f in mods.files()), 'mc': MC, 'fabric': FABRIC, 'version': update.mine()}
+
+    def on_update(self):
+        update.finish()
+        return update.check()
+
+    def on_restart(self):
+        update.restart()
+        self.on_window('close')
 
     def on_install(self):
         setup.install(lambda done, of: self.tell('progress', [done, of]))

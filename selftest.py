@@ -4,6 +4,45 @@ import game, mods, setup
 from paths import *
 
 
+def window(launcher, notes):
+    """Moves and resizes the window with the real mouse."""
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.windll.user32
+    form = launcher.window.native
+    # The page must be in front for the mouse to reach it.
+    user32.SetForegroundWindow(wintypes.HWND(form.Handle.ToInt64()))
+
+    def place():
+        box = form.Bounds
+        return box.X, box.Y, box.Width, box.Height
+
+    def drag(x, y, by_x, by_y):
+        user32.SetCursorPos(x, y)
+        time.sleep(.4)
+        user32.mouse_event(2, 0, 0, 0, 0)
+        time.sleep(.8)
+        for i in range(1, 11):
+            user32.SetCursorPos(x + by_x * i // 10, y + by_y * i // 10)
+            time.sleep(.05)
+        user32.mouse_event(4, 0, 0, 0, 0)
+        time.sleep(.6)
+
+    x, y, wide, high = first = place()
+    drag(x + wide // 2 + 150, y + 14, -20, 15)
+    moved = place()
+    x, y, wide, high = moved
+    drag(x + 2, y + high // 2, 40, 0)
+    smaller = place()
+    launcher.on_window('big')
+    time.sleep(.5)
+    big = place()
+    launcher.on_window('big')
+    time.sleep(.5)
+    notes.append(f'border: {form.FormBorderStyle}; start {first}, moved {moved}, resized {smaller}, big {big}, back {place()}')
+    return moved[:2] != first[:2] and moved[2:] == first[2:] and smaller[2] < moved[2] and big[2] > smaller[2] and place() == smaller
+
+
 def run(launcher, out):
     out.mkdir(parents=True, exist_ok=True)
     notes = []
@@ -28,7 +67,8 @@ def run(launcher, out):
         off = next(m['on'] for m in mods.all_mods() if m['file'] == file)
         launcher.on_switch(file, True)
         notes.append(f'switching a mod off works: {not off}; game running: {game.pid()}; errors: {ask("window.wrong || []")}')
-        notes.append('PASS' if setup.ready() and not off else 'FAIL')
+        framed = window(launcher, notes)
+        notes.append('PASS' if setup.ready() and not off and framed else 'FAIL')
     except Exception:
         notes += ['FAIL', traceback.format_exc()]
     (out / 'notes.txt').write_text('\n'.join(notes), encoding='utf-8')

@@ -53,6 +53,7 @@
       <label class="row" id="powerrow"><div><b>Full power while playing</b><p>Your PC goes back to its normal power mode when the game closes. Uses more battery.</p></div><input type="checkbox" id="power"></label>
       <label class="row" id="moderow"><div><b>GameMode</b><p>Lets the game go before other programs.</p></div><input type="checkbox" id="gamemode"></label>
       <label class="row"><div><b>Hide the launcher while playing</b><p>It comes back when you quit.</p></div><input type="checkbox" id="save_memory"></label>
+      <label class="row"><div><b>Automatic updates</b><p id="version"></p></div><input type="checkbox" id="updates"></label>
       <h3>Look</h3>
       <div class="row"><div><b>Color</b></div><div id="colors" class="colors"></div></div>
       <div class="row"><div><b>Folders</b></div><button class="plain" data-folder="game">Game</button><button class="plain" data-folder="shots">Screenshots</button><button class="plain" data-folder="packs">Resource packs</button><button class="plain" data-folder="shaders">Shaders</button></div>
@@ -63,6 +64,7 @@
     <div id="logtext" class="list log" tabindex="0"></div>
   </section>
 </main>
+<button id="fresh" class="play fresh" hidden></button>
 <div id="toast" role="status"></div>
 <script src="app.js"></script>
 </body>

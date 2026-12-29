@@ -13,7 +13,7 @@ SPEED = {'sodium', 'lithium', 'c2me', 'immediatelyfast', 'ferritecore', 'modernf
 _cache = {}
 
 
-def _read(path):
+def about(path):
     key = (path.name.removesuffix(OFF), path.stat().st_mtime_ns)
     if key in _cache:
         return _cache[key]
@@ -41,7 +41,7 @@ def files():
 
 
 def all_mods():
-    found = [dict(_read(f), file=f.name.removesuffix(OFF), on=not f.name.endswith(OFF)) for f in files()]
+    found = [dict(about(f), file=f.name.removesuffix(OFF), on=not f.name.endswith(OFF)) for f in files()]
     return sorted(found, key=lambda mod: (mod['id'] != 'second-client', mod['name'].lower()))
 
 
@@ -53,7 +53,7 @@ def switch(file, on):
     if not here.exists():
         return []
     if not on:
-        mine = _read(here)['id']
+        mine = about(here)['id']
         users = [mod['name'] for mod in all_mods() if mod['on'] and mine in mod['needs']]
         if users:
             return users

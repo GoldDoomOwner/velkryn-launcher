@@ -26,6 +26,15 @@ Then open Velkryn Launcher, press Install, sign in, and press Launch. The first 
 - Jumps straight into a world or server
 - Speed page: video presets, view distance and memory. On Linux also full power and GameMode while you play
 - Brings over your OneClient settings and worlds (Linux)
+- Updates itself from the releases here, checked against GitHub's hash. Can be switched off on the Speed page
+
+## In the game
+
+Press Right Shift. **Mods** has 33 displays and view mods you can drag around, **Cheats** has the cheats, and the shirt has your skins and capes.
+
+- Changing your skin sends it to Mojang with your own sign-in, like the official launcher does.
+- Capes are only visible to you. Put a GIF, PNG or JPG in with "Add cape".
+- The white V next to a name marks other Velkryn players. Servers can see that mark too, so they can tell you use Velkryn. Switch off "Velkryn logo" to hide it.
 
 ## Files
 
@@ -35,6 +44,7 @@ Then open Velkryn Launcher, press Install, sign in, and press Launch. The first 
 | `asks.py` | What the pages can ask for |
 | `game.py`, `settings.py`, `mods.py`, `setup.py` | Starting the game, settings, mods, first install |
 | `ui/` | The pages |
+| `update.py` | Automatic updates |
 | `pack.json` | The mods, where they come from and their hashes |
 
 The font is Poppins; its license is in `ui/license-ui-font.txt`. The mods belong to their makers and are downloaded from Modrinth, not stored here.
