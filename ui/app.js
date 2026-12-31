@@ -21,6 +21,7 @@ function answered(id, answer) {
 }
 function heard(event, value) {
   if (event === 'progress') { state.progress = value; return drawPlay(); }
+  if (event === 'making') return drawMaking(value);
   if (event === 'status' && value !== status) { status = value; drawPlay(); if (value === 'off') loadRecent(); }
 }
 function toast(text) {
@@ -45,7 +46,7 @@ function show(page) {
   $$('section').forEach(s => s.hidden = s.id !== page);
   $$('nav [data-page]').forEach(b => b.classList.toggle('on', b.dataset.page === page));
   document.body.classList.toggle('inside', page !== 'home');
-  ({home: loadRecent, mods: loadMods, worlds: loadWorlds, log: loadLog})[page]?.();
+  ({home: loadRecent, profiles: loadProfiles, mods: loadMods, worlds: loadWorlds, log: loadLog})[page]?.();
 }
 $$('nav [data-page]').forEach(b => b.onclick = () => show(b.dataset.page));
 $('#tune').onclick = () => show('speed');
@@ -188,6 +189,69 @@ function drawLand() {
 }
 addEventListener('resize', () => { if (state) drawLand(); });
 
+/* Profiles */
+const STARTS = [['small', 'Only Velkryn', 'Velkryn Client and Fabric API. Add your own mods later.'], ['full', "The launcher's mods", 'The mods this launcher comes with, and your mod settings from Main.']];
+let start = 'small', making = false;
+async function loadProfiles() {
+  const profiles = await ask('profiles');
+  $('#profilelist').replaceChildren(...profiles.map(p => {
+    const button = make('button', {className: 'plain', textContent: p.on ? 'In use' : 'Use', disabled: p.on});
+    button.onclick = () => tried((async () => { await ask('use', {profile: p.id}); await changed(); toast(`${p.name} is in use now.`); })());
+    const row = make('div', {className: 'row' + (p.on ? ' now' : '')}, two(p.name, p.ready ? `${p.text} · ${p.mods} mod${p.mods === 1 ? '' : 's'} on` : 'Not installed yet'), button);
+    row.prepend(picture(p.main ? 'icon.png' : '', p.name));
+    if (!p.main) {
+      const bin = make('button', {className: 'plain', textContent: 'Delete', ariaLabel: `Delete ${p.name}`});
+      bin.onclick = () => {
+        if (bin.dataset.sure) return tried((async () => { bin.disabled = true; try { await ask('remove', {profile: p.id}); toast(`${p.name} is in the trash, with its worlds.`); } finally { await changed(); } })());
+        bin.dataset.sure = 1; bin.textContent = 'Sure? Worlds go too';
+        setTimeout(() => { delete bin.dataset.sure; bin.textContent = 'Delete'; }, 3000);
+      };
+      row.append(bin);
+    }
+    return row;
+  }));
+}
+/* After another profile is switched on, everything on the pages is about that one. */
+async function changed() { state = await ask('state'); drawIntro(); drawPlay(); await Promise.all([loadProfiles(), loadRecent()]); }
+function openMaker(pack) {
+  if (making) return;
+  start = pack ? 'pack' : 'small';
+  $('#profilename').value = pack ? pack.name : '';
+  $('#packinfo').textContent = pack ? `${pack.mods} mods from the modpack, and Velkryn Client is added. Gets them from the internet, so this can take a few minutes.` : '';
+  $('#maker').hidden = false;
+  drawStarts(); drawMaking();
+  $('#profilename').focus();
+}
+function drawStarts() {
+  $('#starts').hidden = start === 'pack';
+  $('#starts').replaceChildren(...STARTS.map(([id, name, text]) => make('button', {type: 'button', className: id === start ? 'on' : '', ariaPressed: id === start, onclick: () => { start = id; drawStarts(); }}, make('b', {textContent: name}), make('span', {textContent: text}))));
+}
+function drawMaking(now) {
+  $('#create').disabled = $('#nomaker').disabled = $('#profilename').disabled = making;
+  $('#create').classList.toggle('busy', making);
+  $('#create').firstChild.textContent = making ? 'Making it' : 'Create';
+  $('#making').textContent = making && now?.[1] > 1 ? `${now[0]} of ${now[1]} files` : '';
+}
+$('#newprofile').onclick = () => openMaker();
+$('#importpack').onclick = () => tried(ask('pickpack').then(pack => { if (pack) openMaker(pack); }));
+$('#nomaker').onclick = () => $('#maker').hidden = true;
+$('#which').onclick = () => show('profiles');
+$('#maker').onsubmit = event => {
+  event.preventDefault();
+  if (making) return;
+  const name = $('#profilename').value.trim();
+  if (!name) return toast('Give the profile a name.');
+  making = true; drawMaking();
+  tried((async () => {
+    try {
+      const id = await ask('create', {name, start});
+      $('#maker').hidden = true;
+      if (status === 'off') { await ask('use', {profile: id}); toast(`${name} is ready and in use. Press Launch on Home.`); }
+      else toast(`${name} is ready. You can switch to it once the game is closed.`);
+    } finally { making = false; drawMaking(); await changed(); }
+  })());
+};
+
 /* Mods */
 async function loadMods() { allMods = await ask('mods'); drawMods(); }
 function drawMods() {
@@ -285,7 +349,10 @@ async function loadLog() {
 $('#problems').onclick = () => { onlyProblems = !onlyProblems; $('#problems').setAttribute('aria-pressed', onlyProblems); loadLog(); };
 setInterval(() => { if (!$('#log').hidden && status !== 'off' && !getSelection().toString()) loadLog(); }, 2000);
 
-const drawIntro = () => $('#what').textContent = 'Velkryn Client' + (state.ready ? ` · ${state.mods} mods` : '');
+const drawIntro = () => {
+  $('#what').textContent = 'Velkryn Client' + (state.ready ? ` · ${state.mods} mods` : '');
+  $('#which b').textContent = state.profile;
+};
 (async () => {
   if (!window.webkit?.messageHandlers?.launcher && !window.pywebview?.api?.ask) await new Promise(ready => addEventListener('pywebviewready', ready, {once: true}));
   state = await ask('state');

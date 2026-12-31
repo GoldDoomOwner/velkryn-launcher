@@ -6,17 +6,21 @@ from pathlib import Path
 import settings
 from paths import *
 
-LOG = GAME / 'logs/latest.log'
 started = 0.0
 prism = None
 
 
-def pid():
+def log_file():
+    return game_folder() / 'logs/latest.log'
+
+
+def pid(profiles=None):
     """The game itself, told from other Minecrafts by the folder it runs in."""
+    places = [p / 'minecraft' for p in profiles or [instance()]]
     if WINDOWS:
         for program in psutil.process_iter(['name']):
             try:
-                if (program.info['name'] or '').lower() in ('java.exe', 'javaw.exe') and Path(program.cwd()) == GAME:
+                if (program.info['name'] or '').lower() in ('java.exe', 'javaw.exe') and Path(program.cwd()) in places:
                     return program.pid
             except (psutil.Error, OSError):
                 pass
@@ -24,7 +28,7 @@ def pid():
     for entry in Path('/proc').iterdir():
         if entry.name.isdigit():
             try:
-                if os.readlink(entry / 'cwd') == str(GAME) and 'java' in os.path.basename(os.readlink(entry / 'exe')):
+                if Path(os.readlink(entry / 'cwd')) in places and 'java' in os.path.basename(os.readlink(entry / 'exe')):
                     return int(entry.name)
             except OSError:
                 pass
@@ -33,8 +37,8 @@ def pid():
 
 def log(lines=400):
     try:
-        with LOG.open('rb') as file:
-            file.seek(max(0, LOG.stat().st_size - 200_000))
+        with log_file().open('rb') as file:
+            file.seek(max(0, os.fstat(file.fileno()).st_size - 200_000))
             return file.read().decode('utf-8', 'replace').splitlines()[-lines:]
     except OSError:
         return []
@@ -42,7 +46,7 @@ def log(lines=400):
 
 def fresh_log():
     try:
-        return LOG.stat().st_mtime >= started
+        return log_file().stat().st_mtime >= started
     except OSError:
         return False
 
@@ -106,7 +110,7 @@ def play(world=None, server=None):
     now = settings.load()
     settings.apply_instance(now)
     settings.apply_options(now)
-    line = command('--launch', INSTANCE.name)
+    line = command('--launch', instance().name)
     if world:
         line += ['--world', world]
     elif server:
@@ -161,7 +165,7 @@ class Nbt:
 
 def servers():
     try:
-        found = Nbt((GAME / 'servers.dat').read_bytes()).root().get('servers', [])
+        found = Nbt((game_folder() / 'servers.dat').read_bytes()).root().get('servers', [])
         return [{'name': s.get('name', ''), 'ip': s['ip'], 'icon': 'data:image/png;base64,' + s['icon'] if s.get('icon') else ''}
                 for s in found if s.get('ip') and not s.get('hidden')]
     except (OSError, ValueError, struct.error, KeyError):
@@ -170,7 +174,7 @@ def servers():
 
 def worlds():
     out = []
-    for source, folder in (('velkryn', GAME / 'saves'), ('oneclient', OLD_GAME / 'saves')):
+    for source, folder in (('velkryn', game_folder() / 'saves'), ('oneclient', OLD_GAME / 'saves')):
         for path in folder.iterdir() if folder.is_dir() else ():
             level = path / 'level.dat'
             if not level.exists():
@@ -190,7 +194,7 @@ def worlds():
 def copy_world(folder):
     if folder not in [w['folder'] for w in worlds() if w['from'] == 'oneclient']:
         raise ValueError('That world is not there any more.')
-    temp = GAME / 'saves' / f'.copying-{folder}'
+    temp = game_folder() / 'saves' / f'.copying-{folder}'
     shutil.rmtree(temp, ignore_errors=True)
     shutil.copytree(OLD_GAME / 'saves' / folder, temp, ignore=shutil.ignore_patterns('session.lock'))
-    temp.rename(GAME / 'saves' / folder)
+    temp.rename(temp.with_name(folder))

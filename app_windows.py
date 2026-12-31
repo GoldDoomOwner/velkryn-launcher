@@ -18,8 +18,8 @@ class Launcher(Asks):
     def tell(self, event, value):
         self.window.evaluate_js(f'heard({json.dumps(event)}, {json.dumps(value)})')
 
-    def pick_mods(self):
-        return self.window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=True, file_types=('Fabric mods (*.jar)',)) or []
+    def pick(self, title, kind, ending, many):
+        return self.window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=many, file_types=(f'{kind} (*{ending})',)) or []
 
     def big(self):
         """A window without a border would cover the taskbar when it is maximized, so it is told how much room there is."""

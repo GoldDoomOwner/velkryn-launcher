@@ -1,7 +1,7 @@
 """Automatic updates, from the releases on GitHub. Every file is checked against the hash GitHub gives for it."""
 import hashlib, io, json, os, re, shutil, sys, urllib.request, zipfile
 from urllib.parse import urlparse
-import game, mods, settings, setup
+import game, mods, profiles, settings, setup
 from paths import *
 
 FROM = 'https://api.github.com/repos/GoldDoomOwner/velkryn-launcher/releases/latest'
@@ -87,27 +87,35 @@ def finish():
             Path(sys.executable).with_suffix('.old').unlink(missing_ok=True)
         except OSError:
             pass
-    if not setup.ready() or game.pid():
+    there = [f for f in profiles.folders() if mods_folder(f).is_dir()]
+    if not there or game.pid(there):
         return
-    pack = {os.path.basename(f['path']): f for f in json.loads((APP / 'pack.json').read_text()) if f['path'].startswith('mods/')}
+    pack = {os.path.basename(f['path']): f for f in setup.pack() if f['path'].startswith('mods/')}
     before = json.loads(DONE.read_text()) if DONE.exists() else None
     if before and before['version'] == mine():
         return
+    for profile in there:
+        renew(profile, pack, before)
+    settings.write(DONE, json.dumps({'version': mine(), 'mods': sorted(pack)}))
+
+
+def renew(profile, pack, before):
+    folder = mods_folder(profile)
     for jar in (APP / 'client').glob('*.jar'):
-        old = [f for f in mods.files() if mods.about(f)['id'] == 'second-client']
+        old = [f for f in mods.files(profile) if mods.about(f)['id'] == 'second-client']
         off = bool(old) and all(f.name.endswith(mods.OFF) for f in old)
-        fresh = MODS / (jar.name + '.part')
+        fresh = folder / (jar.name + '.part')
         shutil.copy2(jar, fresh)
         for f in old:
             f.unlink()
-        fresh.replace(MODS / (jar.name + mods.OFF * off))
-    if before:
+        fresh.replace(folder / (jar.name + mods.OFF * off))
+    # The mods of a modpack are its own business.
+    if before and about(profile)['kind'] == 'full':
         for name in pack.keys() - set(before['mods']):
-            setup.get(pack[name], MODS / name)
+            setup.get(pack[name], folder / name)
         for name in set(before['mods']) - pack.keys():
-            for f in (MODS / name, MODS / (name + mods.OFF)):
+            for f in (folder / name, folder / (name + mods.OFF)):
                 f.unlink(missing_ok=True)
-    settings.write(DONE, json.dumps({'version': mine(), 'mods': sorted(pack)}))
 
 
 def restart():

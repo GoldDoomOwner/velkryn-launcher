@@ -2,7 +2,7 @@
 import sys
 import app
 from gi.repository import GLib, WebKit2
-out, pages = sys.argv[1], ['home', 'mods', 'worlds', 'speed', 'log']
+out, pages = sys.argv[1], ['home', 'profiles', 'mods', 'worlds', 'speed', 'log']
 one = app.Launcher()
 one.set_application_id('dev.velkryn.LauncherTest')
 def step(i=0):

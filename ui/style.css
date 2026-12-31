@@ -94,3 +94,11 @@ output { width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
 #toast { position: fixed; bottom: 22px; left: 50%; max-width: 60ch; padding: 11px 17px; border-radius: 10px; background: #232b3d; transform: translate(-50%, 80px); opacity: 0; transition: .2s; pointer-events: none; }
 #toast.on { transform: translate(-50%, 0); opacity: 1; }
 .fresh { position: fixed; z-index: 3; right: 42px; top: 84px; }
+
+.which { display: flex; align-items: center; gap: 6px; max-width: 100%; margin-bottom: 10px; background: #0b0e1599; border-color: #ffffff40; } .which b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.which svg { width: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.maker { margin: 0 42px 16px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 13px; background: var(--lift); } .maker label { color: var(--dim); font-size: 13px; }
+.maker p { color: var(--dim); font-size: 12.5px; margin-bottom: 12px; } .maker p:empty { margin: 0; }
+.field { display: block; width: 100%; margin: 4px 0 12px; padding: 9px 13px; border-radius: 9px; background: var(--back); border: 1px solid var(--line); outline: none; user-select: text; } .field:focus { border-color: var(--accent); }
+.starts { grid-template-columns: repeat(2, 1fr); margin-bottom: 14px; } .starts button { background: var(--back); } .starts[hidden] { display: none; }
+.row.now .pic { box-shadow: 0 0 0 2px var(--accent); } .plain:disabled { opacity: .55; cursor: default; border-color: var(--line); }

@@ -10,7 +10,7 @@
 <img id="back" src="back.webp" alt=""><canvas id="land"></canvas><div class="shade"></div>
 <nav>
   <img class="mark" src="icon.png" alt=""><span class="word">VELKRYN</span>
-  <div class="tabs"><button data-page="home">Home</button><button data-page="mods">Mods</button><button data-page="worlds">Worlds</button><button data-page="speed">Speed</button><button data-page="log">Log</button></div>
+  <div class="tabs"><button data-page="home">Home</button><button data-page="profiles">Profiles</button><button data-page="mods">Mods</button><button data-page="worlds">Worlds</button><button data-page="speed">Speed</button><button data-page="log">Log</button></div>
   <button id="who" class="who"><span class="name"></span><span class="face"></span></button>
   <button class="win" data-window="small" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
   <button class="win" data-window="big" aria-label="Maximize"><svg viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg></button>
@@ -19,6 +19,7 @@
 <main>
   <section id="home">
     <div class="hero">
+      <button id="which" class="plain which" aria-label="Change profile"><b></b><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
       <h1>1.21.11 Fabric</h1>
       <p id="what"></p>
       <div class="playline">
@@ -31,6 +32,17 @@
     </div>
     <div id="recent" class="recent"></div>
   <p class="legal">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+  </section>
+  <section id="profiles" hidden>
+    <header><h2>Profiles</h2><span class="grow"></span>
+      <button class="plain" id="newprofile">New profile</button><button class="plain" id="importpack">Import .mrpack</button></header>
+    <form id="maker" class="maker" hidden>
+      <label for="profilename">Name</label><input id="profilename" class="field" maxlength="40" autocomplete="off">
+      <div id="starts" class="presets starts"></div>
+      <p id="packinfo"></p>
+      <div class="playline"><button id="create" class="play"><span>Create</span></button><button type="button" class="plain" id="nomaker">Cancel</button><span id="making" class="dim" role="status"></span></div>
+    </form>
+    <div id="profilelist" class="list"></div>
   </section>
   <section id="mods" hidden>
     <header><h2>Mods</h2><span id="count" class="dim"></span><span class="grow"></span>

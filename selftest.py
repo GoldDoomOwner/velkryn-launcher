@@ -1,6 +1,6 @@
 """Test only (VELKRYN_TEST=folder): installs for real, visits every page, saves pictures and what went wrong, then closes."""
 import time, traceback
-import game, mods, setup
+import game, mods, profiles, setup
 from paths import *
 
 
@@ -57,7 +57,7 @@ def run(launcher, out):
         notes.append(f'mods: {len(mods.all_mods())}, velkryn: {mods.all_mods()[0]["id"]}, prism: {game.prism_program()}')
         ask('location.reload()')
         time.sleep(4)
-        for page in ('home', 'mods', 'worlds', 'speed', 'log'):
+        for page in ('home', 'profiles', 'mods', 'worlds', 'speed', 'log'):
             ask(f'show("{page}")')
             time.sleep(1.5)
             ImageGrab.grab().save(out / f'{page}.png')
@@ -67,8 +67,14 @@ def run(launcher, out):
         off = next(m['on'] for m in mods.all_mods() if m['file'] == file)
         launcher.on_switch(file, True)
         notes.append(f'switching a mod off works: {not off}; game running: {game.pid()}; errors: {ask("window.wrong || []")}')
+        made = launcher.on_create('Test ✨', 'small')
+        launcher.on_use(made)
+        second = [m['id'] for m in mods.all_mods()]
+        launcher.on_remove(made)
+        profile = sorted(second) == ['fabric-api', 'second-client'] and not (INSTANCES / made).exists() and instance().name == MAIN
+        notes.append(f'making, using and deleting a profile works: {profile}')
         framed = window(launcher, notes)
-        notes.append('PASS' if setup.ready() and not off and framed else 'FAIL')
+        notes.append('PASS' if setup.ready() and not off and profile and framed else 'FAIL')
     except Exception:
         notes += ['FAIL', traceback.format_exc()]
     (out / 'notes.txt').write_text('\n'.join(notes), encoding='utf-8')

@@ -23,6 +23,7 @@ Then open Velkryn Launcher, press Install, sign in, and press Launch. The first 
 
 - Gets about 105 mods from Modrinth and checks every file against its known hash
 - Switches mods on and off, and adds your own
+- Profiles: more setups next to the main one, each with its own mods and worlds. Make an empty one, or import a modpack (`.mrpack`); Velkryn Client is added by itself. Modpacks have to be for 1.21.11 with Fabric
 - Jumps straight into a world or server
 - Speed page: video presets, view distance and memory. On Linux also full power and GameMode while you play
 - Rust mode: a button next to Launch that makes the game find biomes with Rust instead of Java. Same worlds, about 3% less processor work while new land is made, no difference on servers
@@ -43,7 +44,7 @@ Press Right Shift. **Mods** has 33 displays and view mods you can drag around, *
 | --- | --- |
 | `app.py`, `app_windows.py` | The window on Linux and on Windows |
 | `asks.py` | What the pages can ask for |
-| `game.py`, `settings.py`, `mods.py`, `setup.py` | Starting the game, settings, mods, first install |
+| `game.py`, `settings.py`, `mods.py`, `profiles.py`, `setup.py` | Starting the game, settings, mods, profiles and modpacks, first install |
 | `ui/` | The pages |
 | `update.py` | Automatic updates |
 | `pack.json` | The mods, where they come from and their hashes |

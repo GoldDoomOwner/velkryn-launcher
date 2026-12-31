@@ -1,6 +1,6 @@
 """Reads the mods folder. A mod is switched off by adding .disabled to its name, as Prism does."""
 import base64, json, re, zipfile
-from paths import MODS
+from paths import mods_folder
 
 OFF = '.disabled'
 LIBRARIES = {'fabric-api', 'fabric-language-kotlin', 'architectury', 'cloth-config', 'yet_another_config_lib_v3',
@@ -36,8 +36,9 @@ def about(path):
     return info
 
 
-def files():
-    return [f for f in MODS.glob('*') if f.name.endswith(('.jar', '.jar' + OFF))] if MODS.is_dir() else []
+def files(profile=None):
+    folder = mods_folder(profile)
+    return [f for f in folder.glob('*') if f.name.endswith(('.jar', '.jar' + OFF))] if folder.is_dir() else []
 
 
 def all_mods():
@@ -49,7 +50,7 @@ def switch(file, on):
     """Returns the names of switched on mods that would miss this one; then nothing is changed."""
     if '/' in file or not file.endswith('.jar'):
         raise ValueError('not a mod file')
-    here, there = MODS / (file + (OFF if on else '')), MODS / (file + ('' if on else OFF))
+    here, there = mods_folder() / (file + (OFF if on else '')), mods_folder() / (file + ('' if on else OFF))
     if not here.exists():
         return []
     if not on:

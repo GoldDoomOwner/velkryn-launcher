@@ -135,14 +135,14 @@ class Launcher(Asks, Gtk.Application):
         big = self.window.is_maximized()
         GLib.idle_add({'small': self.window.iconify, 'big': self.window.unmaximize if big else self.window.maximize, 'close': self.quit}[how])
 
-    def pick_mods(self):
+    def pick(self, title, kind, ending, many):
         done, picked = threading.Event(), []
 
         def ask():
-            chooser = Gtk.FileChooserNative(title='Add mods', transient_for=self.window, action=Gtk.FileChooserAction.OPEN, select_multiple=True)
+            chooser = Gtk.FileChooserNative(title=title, transient_for=self.window, action=Gtk.FileChooserAction.OPEN, select_multiple=many)
             only = Gtk.FileFilter()
-            only.set_name('Fabric mods (.jar)')
-            only.add_pattern('*.jar')
+            only.set_name(f'{kind} ({ending})')
+            only.add_pattern('*' + ending)
             chooser.add_filter(only)
             if chooser.run() == Gtk.ResponseType.ACCEPT:
                 picked.extend(chooser.get_filenames())

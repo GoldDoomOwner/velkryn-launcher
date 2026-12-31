@@ -1,12 +1,14 @@
 """What the pages can ask for. The windows for Linux and Windows both build on this."""
 import os, shutil, subprocess
-import game, mods, settings, setup, update
+import game, mods, profiles, settings, setup, update
 from paths import *
 
-FOLDERS = {'game': GAME, 'mods': MODS, 'shots': GAME / 'screenshots', 'packs': GAME / 'resourcepacks', 'shaders': GAME / 'shaderpacks', 'saves': GAME / 'saves'}
+FOLDERS = {'game': '', 'mods': 'mods', 'shots': 'screenshots', 'packs': 'resourcepacks', 'shaders': 'shaderpacks', 'saves': 'saves'}
 
 
 class Asks:
+    modpack = None  # the .mrpack that was picked last
+
     def answer_to(self, ask):
         """Only functions that start with on_ can be asked for."""
         try:
@@ -17,13 +19,14 @@ class Asks:
     def tell(self, event, value):
         raise NotImplementedError
 
-    def pick_mods(self):
+    def pick(self, title, kind, ending, many):
+        """Lets you choose files. Gives back their paths."""
         raise NotImplementedError
 
     def on_state(self):
         return {'settings': settings.load(), 'account': game.account(), 'status': game.status(), 'prism': bool(game.prism_program()), 'windows': WINDOWS,
                 'ready': setup.ready(), 'gamemode': bool(shutil.which('gamemoded')), 'power': bool(shutil.which('powerprofilesctl')), 'ram': settings.total_memory(),
-                'most': settings.most_memory(), 'mods': sum(not f.name.endswith(mods.OFF) for f in mods.files()), 'mc': MC, 'fabric': FABRIC, 'version': update.mine()}
+                'most': settings.most_memory(), 'mods': sum(not f.name.endswith(mods.OFF) for f in mods.files()), 'mc': MC, 'profile': about(instance())['name'], 'version': update.mine()}
 
     def on_update(self):
         update.finish()
@@ -56,6 +59,28 @@ class Asks:
     def on_account(self):
         return game.account()
 
+    def on_profiles(self):
+        return profiles.all_profiles()
+
+    def on_use(self, profile):
+        profiles.use(profile)
+
+    def on_remove(self, profile):
+        profiles.remove(profile)
+
+    def on_pickpack(self):
+        picked = self.pick('Choose a modpack', 'Modpacks', '.mrpack', False)
+        if not picked:
+            return None
+        pack = profiles.read_pack(picked[0])
+        self.modpack = picked[0]
+        return {'name': pack['name'], 'mods': pack['mods']}
+
+    def on_create(self, name, start):
+        if start == 'pack' and not self.modpack:
+            raise ValueError('Choose a modpack first.')
+        return profiles.create(name, start, self.modpack, lambda done, of: self.tell('making', [done, of]))
+
     def on_mods(self):
         return mods.all_mods()
 
@@ -80,16 +105,17 @@ class Asks:
         return game.log()
 
     def on_folder(self, which):
-        FOLDERS[which].mkdir(parents=True, exist_ok=True)
+        folder = game_folder() / FOLDERS[which]
+        folder.mkdir(parents=True, exist_ok=True)
         if WINDOWS:
-            os.startfile(FOLDERS[which])
+            os.startfile(folder)
         else:
-            subprocess.Popen(['xdg-open', str(FOLDERS[which])], start_new_session=True)
+            subprocess.Popen(['xdg-open', str(folder)], start_new_session=True)
 
     def on_add(self):
-        picked = self.pick_mods()
+        picked = self.pick('Add mods', 'Fabric mods', '.jar', True)
         for path in picked:
-            target = MODS / os.path.basename(path)
+            target = mods_folder() / os.path.basename(path)
             if not target.name.endswith('.jar'):
                 raise ValueError('Mods are .jar files.')
             if target.exists():
