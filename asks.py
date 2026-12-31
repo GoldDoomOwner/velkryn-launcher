@@ -26,7 +26,7 @@ class Asks:
     def on_state(self):
         return {'settings': settings.load(), 'account': game.account(), 'status': game.status(), 'prism': bool(game.prism_program()), 'windows': WINDOWS,
                 'ready': setup.ready(), 'gamemode': bool(shutil.which('gamemoded')), 'power': bool(shutil.which('powerprofilesctl')), 'ram': settings.total_memory(),
-                'most': settings.most_memory(), 'mods': sum(not f.name.endswith(mods.OFF) for f in mods.files()), 'mc': MC, 'profile': about(instance())['name'], 'version': update.mine()}
+                'most': settings.most_memory(), 'mods': sum(not f.name.endswith(mods.OFF) for f in mods.files()), 'mc': about(instance())['mc'], 'loader': 'Forge' if is_forge(about(instance())['mc']) else 'Fabric', 'versions': [[v, bool(setup.pack(v))] for v in VERSIONS], 'profile': about(instance())['name'], 'version': update.mine()}
 
     def on_update(self):
         update.finish()
@@ -74,12 +74,12 @@ class Asks:
             return None
         pack = profiles.read_pack(picked[0])
         self.modpack = picked[0]
-        return {'name': pack['name'], 'mods': pack['mods']}
+        return {'name': pack['name'], 'mods': pack['mods'], 'mc': pack['mc']}
 
-    def on_create(self, name, start):
+    def on_create(self, name, start, mc=MC):
         if start == 'pack' and not self.modpack:
             raise ValueError('Choose a modpack first.')
-        return profiles.create(name, start, self.modpack, lambda done, of: self.tell('making', [done, of]))
+        return profiles.create(name, start, self.modpack, lambda done, of: self.tell('making', [done, of]), mc)
 
     def on_mods(self):
         return mods.all_mods()
@@ -113,7 +113,7 @@ class Asks:
             subprocess.Popen(['xdg-open', str(folder)], start_new_session=True)
 
     def on_add(self):
-        picked = self.pick('Add mods', 'Fabric mods', '.jar', True)
+        picked = self.pick('Add mods', 'Mods', '.jar', True)
         for path in picked:
             target = mods_folder() / os.path.basename(path)
             if not target.name.endswith('.jar'):

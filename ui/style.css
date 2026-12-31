@@ -102,3 +102,6 @@ output { width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
 .field { display: block; width: 100%; margin: 4px 0 12px; padding: 9px 13px; border-radius: 9px; background: var(--back); border: 1px solid var(--line); outline: none; user-select: text; } .field:focus { border-color: var(--accent); }
 .starts { grid-template-columns: repeat(2, 1fr); margin-bottom: 14px; } .starts button { background: var(--back); } .starts[hidden] { display: none; }
 .row.now .pic { box-shadow: 0 0 0 2px var(--accent); } .plain:disabled { opacity: .55; cursor: default; border-color: var(--line); }
+select.field { appearance: none; -webkit-appearance: none; color: inherit; font: inherit; font-size: 14px; background-color: var(--back); }
+select.field option { background: #0b0e17; color: #dfe3ff; }
+select.field { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a5adc8' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 11px; }

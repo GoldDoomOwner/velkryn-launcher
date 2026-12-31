@@ -1,6 +1,6 @@
 """Test only (VELKRYN_TEST=folder): installs for real, visits every page, saves pictures and what went wrong, then closes."""
 import time, traceback
-import game, mods, profiles, setup
+import game, mods, profiles, settings, setup
 from paths import *
 
 
@@ -71,7 +71,13 @@ def run(launcher, out):
         launcher.on_use(made)
         second = [m['id'] for m in mods.all_mods()]
         launcher.on_remove(made)
-        profile = sorted(second) == ['fabric-api', 'second-client'] and not (INSTANCES / made).exists() and instance().name == MAIN
+        # 1.12.2 takes another client, another loader and Java 8.
+        made = launcher.on_create('Old', 'small', '1.12.2')
+        launcher.on_use(made)
+        old = [m['id'] for m in mods.all_mods()] == ['velkryn'] and 'net.minecraftforge' in (INSTANCES / made / 'mmc-pack.json').read_text() and '1.8.0' in game.subprocess.run([settings.java(8), '-version'], capture_output=True, text=True).stderr
+        launcher.on_remove(made)
+        notes.append(f'a profile for 1.12.2 works: {old}')
+        profile = sorted(second) == ['fabric-api', 'second-client'] and old and not (INSTANCES / made).exists() and instance().name == MAIN
         notes.append(f'making, using and deleting a profile works: {profile}')
         framed = window(launcher, notes)
         notes.append('PASS' if setup.ready() and not off and profile and framed else 'FAIL')

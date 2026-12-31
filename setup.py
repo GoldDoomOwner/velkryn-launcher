@@ -1,7 +1,8 @@
 """Makes the game folder: gets the mods from Modrinth, checks each one, and adds Velkryn Client."""
-import hashlib, json, os, shutil, threading, urllib.request
+import hashlib, io, json, os, shutil, tarfile, threading, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
+import platform
 import settings
 from paths import *
 
@@ -15,8 +16,10 @@ def ready():
     return mods_folder().is_dir()
 
 
-def pack():
-    return json.loads((APP / 'pack.json').read_text())
+def pack(mc=MC):
+    """The launcher's mods for a version. There are none for 1.12.2."""
+    file = APP / 'packs' / f'{mc}.json'
+    return json.loads(file.read_text()) if file.exists() else []
 
 
 def right(path, file):
@@ -61,8 +64,7 @@ def install(progress):
             for _ in pool.map(get, files, places):
                 done += 1
                 progress(done, len(files))
-        for jar in (APP / 'client').glob('*.jar'):
-            shutil.copy2(jar, fresh / jar.name)
+        shutil.copy2(client(MC), fresh)
         bring_over()
         for name in ('saves', 'resourcepacks', 'shaderpacks'):
             (place / name).mkdir(parents=True, exist_ok=True)
@@ -71,6 +73,33 @@ def install(progress):
         fresh.rename(mods_folder())
     finally:
         working.release()
+
+
+# 1.12.2 only runs on Java 8, which most PCs don't have any more.
+JAVA8 = {'url': 'https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u514-b01/OpenJDK8U-jre_x64_' + ('windows_hotspot_8u514b01.zip' if WINDOWS else 'linux_hotspot_8u514b01.tar.gz'),
+         'sha256': '24c1162da5716dc261a57544a9a97ab302f5b3bd425ebea68769a39a29af3efe' if WINDOWS else 'b3e38dc60261a548fe83d297bf6faf7880f1b84f7d48e5741f3c6f3c3021cd4d'}
+
+
+def java8():
+    """Gets Java 8 from Adoptium, once. On other processors Prism has to find one itself."""
+    if settings.java(8) or platform.machine().lower() not in ('x86_64', 'amd64'):
+        return
+    try:
+        with urllib.request.urlopen(urllib.request.Request(JAVA8['url'], headers=AGENT), timeout=30) as answer:
+            data = answer.read()
+    except OSError:
+        raise RuntimeError('Could not download Java 8. Check your internet and try again.')
+    if hashlib.sha256(data).hexdigest() != JAVA8['sha256']:
+        raise RuntimeError('The download of Java 8 is not the file it should be, so nothing was installed.')
+    fresh = DATA / 'java8.new'
+    shutil.rmtree(fresh, ignore_errors=True)
+    if WINDOWS:
+        zipfile.ZipFile(io.BytesIO(data)).extractall(fresh)
+    else:
+        tarfile.open(fileobj=io.BytesIO(data)).extractall(fresh, filter='data')
+    JAVA.mkdir(parents=True, exist_ok=True)
+    next(fresh.iterdir()).rename(JAVA / 'jre-8')
+    shutil.rmtree(fresh, ignore_errors=True)
 
 
 def icon():

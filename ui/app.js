@@ -197,7 +197,7 @@ async function loadProfiles() {
   $('#profilelist').replaceChildren(...profiles.map(p => {
     const button = make('button', {className: 'plain', textContent: p.on ? 'In use' : 'Use', disabled: p.on});
     button.onclick = () => tried((async () => { await ask('use', {profile: p.id}); await changed(); toast(`${p.name} is in use now.`); })());
-    const row = make('div', {className: 'row' + (p.on ? ' now' : '')}, two(p.name, p.ready ? `${p.text} · ${p.mods} mod${p.mods === 1 ? '' : 's'} on` : 'Not installed yet'), button);
+    const row = make('div', {className: 'row' + (p.on ? ' now' : '')}, two(p.name, p.ready ? `${p.mc} · ${p.text} · ${p.mods} mod${p.mods === 1 ? '' : 's'} on` : 'Not installed yet'), button);
     row.prepend(picture(p.main ? 'icon.png' : '', p.name));
     if (!p.main) {
       const bin = make('button', {className: 'plain', textContent: 'Delete', ariaLabel: `Delete ${p.name}`});
@@ -217,23 +217,26 @@ function openMaker(pack) {
   if (making) return;
   start = pack ? 'pack' : 'small';
   $('#profilename').value = pack ? pack.name : '';
-  $('#packinfo').textContent = pack ? `${pack.mods} mods from the modpack, and Velkryn Client is added. Gets them from the internet, so this can take a few minutes.` : '';
+  $('#packinfo').textContent = pack ? `Minecraft ${pack.mc}: ${pack.mods} mods from the modpack, and Velkryn Client is added. Gets them from the internet, so this can take a few minutes.` : '';
   $('#maker').hidden = false;
+  $('#versionpick').hidden = !!pack;
+  $('#mcversion').replaceChildren(...state.versions.map(([v]) => make('option', {value: v, textContent: v === '1.12.2' ? '1.12.2 (Forge)' : v})));
   drawStarts(); drawMaking();
   $('#profilename').focus();
 }
 function drawStarts() {
   $('#starts').hidden = start === 'pack';
-  $('#starts').replaceChildren(...STARTS.map(([id, name, text]) => make('button', {type: 'button', className: id === start ? 'on' : '', ariaPressed: id === start, onclick: () => { start = id; drawStarts(); }}, make('b', {textContent: name}), make('span', {textContent: text}))));
+  $('#starts').replaceChildren(...STARTS.filter(([id]) => id === 'small' || state.versions.find(([v]) => v === $('#mcversion').value)?.[1]).map(([id, name, text]) => make('button', {type: 'button', className: id === start ? 'on' : '', ariaPressed: id === start, onclick: () => { start = id; drawStarts(); }}, make('b', {textContent: name}), make('span', {textContent: id === 'small' && $('#mcversion').value === '1.12.2' ? 'Velkryn Client for 1.12.2. Add your own Forge mods later.' : text}))));
 }
 function drawMaking(now) {
-  $('#create').disabled = $('#nomaker').disabled = $('#profilename').disabled = making;
+  $('#create').disabled = $('#nomaker').disabled = $('#profilename').disabled = $('#mcversion').disabled = making;
   $('#create').classList.toggle('busy', making);
   $('#create').firstChild.textContent = making ? 'Making it' : 'Create';
   $('#making').textContent = making && now?.[1] > 1 ? `${now[0]} of ${now[1]} files` : '';
 }
 $('#newprofile').onclick = () => openMaker();
 $('#importpack').onclick = () => tried(ask('pickpack').then(pack => { if (pack) openMaker(pack); }));
+$('#mcversion').onchange = () => { if ($('#mcversion').value === '1.12.2') start = 'small'; drawStarts(); };
 $('#nomaker').onclick = () => $('#maker').hidden = true;
 $('#which').onclick = () => show('profiles');
 $('#maker').onsubmit = event => {
@@ -244,7 +247,7 @@ $('#maker').onsubmit = event => {
   making = true; drawMaking();
   tried((async () => {
     try {
-      const id = await ask('create', {name, start});
+      const id = await ask('create', start === 'pack' ? {name, start} : {name, start, mc: $('#mcversion').value});
       $('#maker').hidden = true;
       if (status === 'off') { await ask('use', {profile: id}); toast(`${name} is ready and in use. Press Launch on Home.`); }
       else toast(`${name} is ready. You can switch to it once the game is closed.`);
@@ -310,7 +313,7 @@ async function save(changes) { state.settings = await ask('save', changes); draw
 function drawSpeed() {
   const now = state.settings;
   document.documentElement.style.setProperty('--accent', now.accent);
-  $('#presets').replaceChildren(...PRESETS.map(([id, name, text]) => make('button', {className: id === now.preset ? 'on' : '', onclick: () => tried(save({preset: id}))}, make('b', {textContent: name}), make('span', {textContent: text}))));
+  $('#presets').replaceChildren(...PRESETS.map(([id, name, text]) => make('button', {className: id === now.preset ? 'on' : '', onclick: () => tried(save({preset: id}))}, make('b', {textContent: name}), make('span', {textContent: id === 'small' && $('#mcversion').value === '1.12.2' ? 'Velkryn Client for 1.12.2. Add your own Forge mods later.' : text}))));
   $('#distancerow').hidden = now.preset === 'keep';
   $('#memory').max = state.most;
   for (const [id, text] of [['distance', v => v + ' chunks'], ['memory', v => (v / 1024).toFixed(2).replace(/\.?0+$/, '') + ' GB']]) {
@@ -319,6 +322,7 @@ function drawSpeed() {
     input.oninput = () => out.textContent = text(+input.value);
     input.onchange = () => tried(save({[id]: +input.value}));
   }
+  $('#rustmode').hidden = state.loader === 'Forge';
   $('#rustmode').setAttribute('aria-pressed', now.rust);
   document.body.classList.toggle('rusty', now.rust);
   $('#powerrow').hidden = $('#moderow').hidden = state.windows;
@@ -351,7 +355,7 @@ setInterval(() => { if (!$('#log').hidden && status !== 'off' && !getSelection()
 
 const drawIntro = () => {
   $('#what').textContent = 'Velkryn Client' + (state.ready ? ` · ${state.mods} mods` : '');
-  $('#which b').textContent = state.profile;
+  $('#which b').textContent = state.profile; $('#game').textContent = `${state.mc} ${state.loader}`;
 };
 (async () => {
   if (!window.webkit?.messageHandlers?.launcher && !window.pywebview?.api?.ask) await new Promise(ready => addEventListener('pywebviewready', ready, {once: true}));

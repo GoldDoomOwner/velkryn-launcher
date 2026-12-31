@@ -19,7 +19,7 @@ jobs:
       - name: Build
         run: >
           pyinstaller --onefile --windowed --name "Velkryn Launcher" --icon ui/icon.png
-          --add-data "ui;ui" --add-data "client;client" --add-data "pack.json;." --add-data "version.txt;."
+          --add-data "ui;ui" --add-data "client;client" --add-data "packs;packs" --add-data "version.txt;."
           --hidden-import selftest --collect-submodules PIL app_windows.py
       - name: Try it for real
         shell: pwsh

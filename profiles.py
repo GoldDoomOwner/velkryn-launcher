@@ -22,7 +22,7 @@ def folders():
 
 def all_profiles():
     now = instance()
-    return [{'id': f.name, 'name': about(f)['name'], 'text': about(f)['text'], 'mods': sum(not m.name.endswith(mods.OFF) for m in mods.files(f)),
+    return [{'id': f.name, 'name': about(f)['name'], 'text': about(f)['text'], 'mc': about(f)['mc'], 'mods': sum(not m.name.endswith(mods.OFF) for m in mods.files(f)),
              'on': f == now, 'main': f.name == MAIN, 'ready': mods_folder(f).is_dir()} for f in folders()]
 
 
@@ -87,29 +87,30 @@ def read_pack(path):
         name = str(index.get('name') or Path(path).stem)
     except (OSError, KeyError, ValueError, TypeError, AttributeError, zipfile.BadZipFile):
         raise ValueError('That file is not a modpack (.mrpack), or it is damaged.')
-    if needs.get('minecraft') != MC or 'fabric-loader' not in needs:
+    mc = needs.get('minecraft')
+    key = 'forge' if is_forge(mc) else 'fabric-loader'
+    if mc not in VERSIONS or key not in needs:
         loader = next((word for key, word in (('fabric-loader', 'Fabric'), ('neoforge', 'NeoForge'), ('forge', 'Forge'), ('quilt-loader', 'Quilt')) if key in needs), 'no mod loader')
-        raise ValueError(f'That modpack is for Minecraft {needs.get("minecraft", "?")} with {loader}. Velkryn Client only runs on {MC} with Fabric.')
+        raise ValueError(f'That modpack is for Minecraft {needs.get("minecraft", "?")} with {loader}. Velkryn Client runs on {", ".join(v for v in VERSIONS if not is_forge(v))} with Fabric, and on 1.12.2 with Forge.')
     for file in files:
         safe(file['path'])
         file['urls'] = [u for u in file['urls'] if urlparse(u).scheme == 'https' and urlparse(u).netloc in PACK_HOSTS]
         if not file['urls']:
             raise ValueError(f'{os.path.basename(file["path"])} comes from a site that modpacks may not use, so the modpack was not added.')
     return {'name': name.strip()[:40] or 'Modpack', 'files': files, 'mods': sum(f['path'].startswith('mods/') for f in files),
-            'fabric': max(FABRIC, str(needs['fabric-loader']), key=lambda v: [int(n) for n in re.findall(r'\d+', v)])}
+            'mc': mc, 'fabric': max(FORGE if is_forge(mc) else FABRIC, str(needs[key]), key=lambda v: [int(n) for n in re.findall(r'\d+', v)])}
 
 
-def client_in(folder):
-    """Puts Velkryn Client in a mods folder, in place of an older one, and Fabric API if there is none."""
+def client_in(folder, mc):
+    """Puts the Velkryn Client for this version in a mods folder, in place of an older one, and Fabric API if there is none."""
     found = {}
     for jar in folder.glob('*.jar'):
         found.setdefault(mods.about(jar)['id'], []).append(jar)
-    for old in found.get('second-client', []):
+    for old in found.get('second-client', []) + found.get('velkryn', []):
         old.unlink()
-    for jar in (APP / 'client').glob('*.jar'):
-        shutil.copy2(jar, folder / jar.name)
-    if 'fabric-api' not in found:
-        api = next(f for f in setup.pack() if f['path'].startswith('mods/fabric-api-'))
+    shutil.copy2(client(mc), folder)
+    if 'fabric-api' not in found and not is_forge(mc):
+        api = next(f for f in setup.pack(mc) if f['path'].startswith('mods/fabric-api-'))
         setup.get(api, folder / os.path.basename(api['path']), known(api['path']))
 
 
@@ -118,11 +119,13 @@ def known(path):
     return [f / 'minecraft' / path for f in folders()]
 
 
-def create(name, start, pack, progress):
+def create(name, start, pack, progress, mc=MC):
     """start: 'small' (only Velkryn Client), 'full' (the launcher's mods) or 'pack' (a .mrpack). It only shows up once all of it is there."""
     name = ' '.join(str(name).split())[:40]
     if not name:
         raise ValueError('Give the profile a name.')
+    if mc not in VERSIONS or start == 'full' and not setup.pack(mc):
+        raise ValueError('That does not exist for this version of Minecraft.')
     if name.lower() in [about(f)['name'].lower() for f in folders()]:
         raise ValueError('There is a profile with that name already.')
     if not setup.working.acquire(blocking=False):
@@ -133,15 +136,15 @@ def create(name, start, pack, progress):
         place = fresh / 'minecraft'
         for part in ('mods', 'saves', 'resourcepacks', 'shaderpacks', 'config'):
             (place / part).mkdir(parents=True)
-        info = {'name': name, 'kind': start, 'fabric': FABRIC, 'text': 'Only Velkryn Client'}
+        info = {'name': name, 'kind': start, 'mc': mc, 'fabric': FORGE if is_forge(mc) else FABRIC, 'text': 'Only Velkryn Client'}
         files = []
         if start == 'full':
-            files, info['text'] = setup.pack(), "The launcher's mods"
+            files, info['text'] = setup.pack(mc), "The launcher's mods"
             if (INSTANCES / MAIN / 'minecraft/config').is_dir():
                 shutil.copytree(INSTANCES / MAIN / 'minecraft/config', place / 'config', dirs_exist_ok=True, ignore=shutil.ignore_patterns('velkryn-groq-key.txt'))
         elif start == 'pack':
             what = read_pack(pack)
-            files, info['fabric'], info['text'] = what['files'], what['fabric'], what['name'] + ' modpack'
+            files, info['fabric'], info['mc'], info['text'] = what['files'], what['fabric'], what['mc'], what['name'] + ' modpack'
         elif start != 'small':
             raise ValueError('That is not a kind of profile.')
         progress(0, len(files) or 1)
@@ -156,8 +159,13 @@ def create(name, start, pack, progress):
                 raise
         if start == 'pack':
             unpack(pack, place)
-        client_in(place / 'mods')
+        client_in(place / 'mods', info['mc'])
+        if is_forge(info['mc']):
+            setup.java8()
         for part in CARRIED:
+            # 1.12.2 writes its settings down in another way.
+            if is_forge(info['mc']) and part != 'servers.dat':
+                continue
             mine, target = INSTANCES / MAIN / 'minecraft' / part, place / part
             if mine.is_dir() and not target.exists():
                 shutil.copytree(mine, target)

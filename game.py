@@ -111,7 +111,8 @@ def play(world=None, server=None):
     settings.apply_instance(now)
     settings.apply_options(now)
     line = command('--launch', instance().name)
-    if world:
+    # 1.12.2 can't go straight into a world.
+    if world and not is_forge(about(instance())['mc']):
         line += ['--world', world]
     elif server:
         line += ['--server', server]

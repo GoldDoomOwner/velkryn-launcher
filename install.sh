@@ -4,9 +4,10 @@ set -e
 cd "$(dirname "$0")"
 home="$HOME/.local/share/VelkrynLauncher"
 mkdir -p "$home/app/ui" "$HOME/.local/share/applications"
-cp app.py asks.py game.py mods.py settings.py paths.py profiles.py setup.py update.py pack.json version.txt "$home/app/"
-mkdir -p "$home/app/client"
+cp app.py asks.py game.py mods.py settings.py paths.py profiles.py setup.py update.py version.txt "$home/app/"
+mkdir -p "$home/app/client" "$home/app/packs"
 cp client/*.jar "$home/app/client/"
+cp packs/*.json "$home/app/packs/"
 cp ui/* "$home/app/ui/"
 cat > "$HOME/.local/share/applications/dev.velkryn.Launcher.desktop" <<END
 [Desktop Entry]

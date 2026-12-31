@@ -30,7 +30,11 @@ OLD_GAME = HOME / '.local/share/Polyfrost/OneClient/.minecraft'
 # PyInstaller unpacks the files of the Windows program to a folder of its own.
 APP = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = APP / 'ui'
-MC, FABRIC = '1.21.11', '0.20.1'
+MC, FABRIC, FORGE = '1.21.11', '0.20.1', '14.23.5.2864'
+# Every Minecraft version there is a Velkryn Client for, newest first: which one of the clients it takes, and the number its options.txt starts with.
+VERSIONS = {'26.4.1': ('26.4', 5141), '26.4': ('26.4', 5141), '26.3': ('26.3', 5023), '26.2': ('26.2', 4903), '26.1.2': ('26.1', 4790), '26.1.1': ('26.1', 4790), '26.1': ('26.1', 4790),
+            '1.21.11': ('1.21.11', 4671), '1.12.2': ('1.12.2', 1343)}
+CLIENTS = ('second-client', 'velkryn')
 
 
 def instance():
@@ -52,9 +56,18 @@ def mods_folder(profile=None):
     return (profile or instance()) / 'minecraft/mods'
 
 
+def is_forge(mc):
+    return mc == '1.12.2'
+
+
+def client(mc):
+    """The Velkryn Client for a version of Minecraft."""
+    return APP / 'client' / f'Velkryn Client {VERSIONS[mc][0]}.jar'
+
+
 def about(profile):
     """What was noted down about a profile when it was made."""
-    note = {'name': 'Main', 'kind': 'full', 'fabric': FABRIC, 'text': "The launcher's mods"}
+    note = {'name': 'Main', 'kind': 'full', 'mc': MC, 'fabric': FABRIC, 'text': "The launcher's mods"}
     try:
         return note | json.loads((profile / MARK).read_text())
     except (OSError, ValueError, TypeError):

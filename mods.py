@@ -1,6 +1,6 @@
 """Reads the mods folder. A mod is switched off by adding .disabled to its name, as Prism does."""
 import base64, json, re, zipfile
-from paths import mods_folder
+from paths import CLIENTS, mods_folder
 
 OFF = '.disabled'
 LIBRARIES = {'fabric-api', 'fabric-language-kotlin', 'architectury', 'cloth-config', 'yet_another_config_lib_v3',
@@ -20,7 +20,13 @@ def about(path):
     info = {'id': path.stem, 'name': path.name.removesuffix(OFF).removesuffix('.jar'), 'text': '', 'version': '', 'icon': '', 'needs': []}
     try:
         with zipfile.ZipFile(path) as jar:
-            meta = json.loads(jar.read('fabric.mod.json').decode('utf-8-sig', 'replace'), strict=False)
+            if 'fabric.mod.json' in jar.namelist():
+                meta = json.loads(jar.read('fabric.mod.json').decode('utf-8-sig', 'replace'), strict=False)
+            else:
+                # Forge for 1.12.2: a list, or an object with a list in it.
+                old = json.loads(jar.read('mcmod.info').decode('utf-8-sig', 'replace'), strict=False)
+                old = (old.get('modList') or old.get('modlist') if isinstance(old, dict) else old)[0]
+                meta = dict(old, id=old['modid'], depends={}, icon=str(old.get('logoFile') or '').lstrip('/'))
             info.update(id=meta['id'], name=str(meta.get('name') or meta['id']), version=str(meta.get('version', '')),
                         text=re.sub(r'§.', '', str(meta.get('description') or '')).strip().split('\n')[0],
                         needs=list(meta.get('depends') or {}))
@@ -43,7 +49,7 @@ def files(profile=None):
 
 def all_mods():
     found = [dict(about(f), file=f.name.removesuffix(OFF), on=not f.name.endswith(OFF)) for f in files()]
-    return sorted(found, key=lambda mod: (mod['id'] != 'second-client', mod['name'].lower()))
+    return sorted(found, key=lambda mod: (mod['id'] not in CLIENTS, mod['name'].lower()))
 
 
 def switch(file, on):

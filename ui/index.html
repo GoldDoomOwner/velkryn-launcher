@@ -20,7 +20,7 @@
   <section id="home">
     <div class="hero">
       <button id="which" class="plain which" aria-label="Change profile"><b></b><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
-      <h1>1.21.11 Fabric</h1>
+      <h1 id="game"></h1>
       <p id="what"></p>
       <div class="playline">
         <button id="play" class="play"><span></span></button>
@@ -38,6 +38,7 @@
       <button class="plain" id="newprofile">New profile</button><button class="plain" id="importpack">Import .mrpack</button></header>
     <form id="maker" class="maker" hidden>
       <label for="profilename">Name</label><input id="profilename" class="field" maxlength="40" autocomplete="off">
+      <div id="versionpick"><label for="mcversion">Minecraft version</label><select id="mcversion" class="field"></select></div>
       <div id="starts" class="presets starts"></div>
       <p id="packinfo"></p>
       <div class="playline"><button id="create" class="play"><span>Create</span></button><button type="button" class="plain" id="nomaker">Cancel</button><span id="making" class="dim" role="status"></span></div>

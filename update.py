@@ -90,30 +90,32 @@ def finish():
     there = [f for f in profiles.folders() if mods_folder(f).is_dir()]
     if not there or game.pid(there):
         return
-    pack = {os.path.basename(f['path']): f for f in setup.pack() if f['path'].startswith('mods/')}
     before = json.loads(DONE.read_text()) if DONE.exists() else None
     if before and before['version'] == mine():
         return
+    packs = {mc: {os.path.basename(f['path']): f for f in setup.pack(mc) if f['path'].startswith('mods/')} for mc in VERSIONS}
+    # Up to 1.4.0 there was only one list.
+    old = before and (before.get('packs') or {MC: before['mods']})
     for profile in there:
-        renew(profile, pack, before)
-    settings.write(DONE, json.dumps({'version': mine(), 'mods': sorted(pack)}))
+        renew(profile, packs, old)
+    settings.write(DONE, json.dumps({'version': mine(), 'packs': {mc: sorted(pack) for mc, pack in packs.items()}}))
 
 
-def renew(profile, pack, before):
-    folder = mods_folder(profile)
-    for jar in (APP / 'client').glob('*.jar'):
-        old = [f for f in mods.files(profile) if mods.about(f)['id'] == 'second-client']
-        off = bool(old) and all(f.name.endswith(mods.OFF) for f in old)
-        fresh = folder / (jar.name + '.part')
-        shutil.copy2(jar, fresh)
-        for f in old:
-            f.unlink()
-        fresh.replace(folder / (jar.name + mods.OFF * off))
+def renew(profile, packs, before):
+    folder, mc = mods_folder(profile), about(profile)['mc']
+    jar, pack = client(mc), packs[mc]
+    old = [f for f in mods.files(profile) if mods.about(f)['id'] in CLIENTS]
+    off = bool(old) and all(f.name.endswith(mods.OFF) for f in old)
+    fresh = folder / (jar.name + '.part')
+    shutil.copy2(jar, fresh)
+    for f in old:
+        f.unlink()
+    fresh.replace(folder / (jar.name + mods.OFF * off))
     # The mods of a modpack are its own business.
-    if before and about(profile)['kind'] == 'full':
-        for name in pack.keys() - set(before['mods']):
+    if before and mc in before and about(profile)['kind'] == 'full':
+        for name in pack.keys() - set(before[mc]):
             setup.get(pack[name], folder / name)
-        for name in set(before['mods']) - pack.keys():
+        for name in set(before[mc]) - pack.keys():
             for f in (folder / name, folder / (name + mods.OFF)):
                 f.unlink(missing_ok=True)
 
